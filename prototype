@@ -1,113 +1,103 @@
-const { google } = require('googleapis');
-const fetch = require('node-fetch');
+// monolith: universal content optimizer and lead generator
+const platforms = [
+  'youtube', 'facebook', 'instagram', 'twitter', 'tiktok',
+  'teespring', 'threads', 'redbubble', 'impact', 'gumroad', 'bandcamp'
+];
 
-// In-memory for prototype; use DB for production
-const users = {};
+const express = require('express');
+const bodyParser = require('body-parser');
+const app = express();
+app.use(bodyParser.json());
 
-module.exports = async (req, res) => {
-  // Parse url to route methods
-  if (req.url.endsWith('/login')) {
-    const { email, password } = req.body;
-    // Validate, hash, and store user in DB; here just simulate
-    users[email] = { session: Date.now() + '_' + Math.random() };
-    res.json({ session: users[email].session });
-    return;
-  }
+let users = {};
 
-  if (req.url.endsWith('/optimize')) {
-    // AI optimizer suggestion based on organic signals
-    const { platform, url, title, description } = req.body;
-    // Simulate AI optimization, use OpenAI API for prod
-    const keywords = (title + ' ' + (description || '')).toLowerCase().split(/\s+/).filter(w => w.length > 3).slice(0, 8);
-    const opt = {
-      title: `${title} — Trending ${new Date().getFullYear()}`,
-      description: `${description} Boosted for engagement.`,
-      tags: [...keywords, 'organic', 'trending']
-    };
-    res.json({ suggestion: opt });
-    return;
-  }
-
-  if (req.url.endsWith('/apply')) {
-    // Apply optimized changes ORGANICALLY
-    const { platform, url, suggestion, session } = req.body;
-    // Validate user session, post update with real API (stubbed here)
-    let result = { status: 'success', changes: suggestion, action: 'organic update' };
-    // You must add real API calls here for each platform, e.g. googleapis, Instagram Graph API, Gumroad REST
-    res.json(result);
-    return;
-  }
-
-  // Default: not found
-  res.status(404).json({ error: 'Route not found' });
-class UniversalSaaS {
-  constructor(apiUrl) { this.apiUrl = apiUrl || '/api/universal'; }
-
-  async login(email, password) {
-    // Optional: send email+password to your own backend for session
-    const resp = await fetch(`${this.apiUrl}/login`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password })
-    });
-    return await resp.json();
-  }
-
-  async optimize({ platform, url, title, description }) {
-    const resp = await fetch(`${this.apiUrl}/optimize`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ platform, url, title, description })
-    });
-    return await resp.json();
-  }
-
-  async applyChanges({ platform, url, suggestion, session }) {
-    const resp = await fetch(`${this.apiUrl}/apply`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ platform, url, suggestion, session })
-    });
-    return await resp.json();
-  }
+function optimizeContent({ title, description, platform }) {
+  const keywords = (title + ' ' + (description || '')).toLowerCase().split(/\s+/).filter(w => w.length > 3).slice(0, 10);
+  return {
+    optTitle: `⭐ ${title.trim()} — Boosted (${platform})`,
+    optDesc: (description || '') + " | Optimized for engagement.",
+    tags: [...keywords, 'organic', platform, 'viral', 'growth', 'trending'],
+    leadMsg: `Hi! Enjoyed your work. Interested in a collab or sharing?`,
+    platform
+  };
 }
 
-window.UniversalSaaS = UniversalSaaS;
-<!DOCTYPE html>
-<html>
-<head>
-  <title>Plug & Play SaaS Optimizer</title>
-  <script src="universal-saas.js"></script>
-</head>
-<body>
-  <h1>Universal AI Channel Optimizer</h1>
-  <input type="email" id="email" placeholder="Email">
-  <input type="password" id="pw" placeholder="Password">
-  <button onclick="login()">Login</button>
-  <br><br>
-  <textarea id="input" placeholder="Platform URL(s), one per line"></textarea>
-  <button onclick="runOpt()">Optimize & Apply Suggestions</button>
-  <pre id="out"></pre>
-  <script>
-    let session = null;
-    const saas = new UniversalSaaS(); // auto-detects backend
+// Route: login (email/password, simulates session)
+app.post('/api/universal/login', (req, res) => {
+  const { email, password } = req.body;
+  if (!email || !password) return res.status(400).json({ error: 'Missing email or password' });
+  users[email] = { session: Date.now() + '_' + Math.random() };
+  res.json({ session: users[email].session });
+});
 
-    window.login = async function() {
-      session = await saas.login(email.value, pw.value);
-      alert('Logged in!');
-    };
+// Route: optimize (AI/suggestion logic)
+app.post('/api/universal/optimize', (req, res) => {
+  const { title, description, platform } = req.body;
+  if (!title || !platform) return res.status(400).json({ error: 'Missing data' });
+  const suggestion = optimizeContent({ title, description, platform });
+  res.json({ suggestion });
+});
 
-    window.runOpt = async function() {
-      if (!session) { alert('Login first!'); return; }
-      const urls = input.value.trim().split(/\n+/);
-      let output = [];
-      for (let url of urls) {
-        let platform = ['youtube', 'instagram', 'gumroad', 'facebook', 'x', 'tiktok', 'threads'].find(p => url.includes(p)) || 'web';
-        let title = url.split('/').pop();
-        let opt = await saas.optimize({ platform, url, title, description: '' });
-        let result = await saas.applyChanges({ platform, url, suggestion: opt.suggestion, session });
-        output.push({ url, ...result });
+// Route: apply (simulate real API call)
+app.post('/api/universal/apply', async (req, res) => {
+  const { platform, url, suggestion, session } = req.body;
+  if (!session) return res.status(403).json({ error: 'Not logged in' });
+
+  // Stub: where real API integrations will run
+  // Switch block for each platform would use respective libraries to make changes
+  // For now, all are simulated: you will need to add actual API code for YouTube, Facebook, etc.
+  if (!platforms.includes(platform)) return res.status(400).json({ error: 'Unsupported platform' });
+  res.json({ applied: true, result: suggestion, action: 'organic best practices update', platform });
+});
+
+// Route: platforms (for universal lookup)
+app.get('/api/universal/platforms', (req, res) => {
+  res.json({ platforms });
+});
+
+// Route: universal key generator (extensible for other platforms)
+app.get('/api/universal/key', (req, res) => {
+  const key = "universal_" + Date.now().toString(36) + Math.random().toString(36).slice(2,12);
+  res.json({ key });
+});
+
+// Frontend: simple UI for testing
+app.get('/', (req, res) => {
+  res.send(`
+    <html><body>
+    <h2>Universal SaaS Optimizer</h2>
+    <input id="email" placeholder="email"/><input id="pw" placeholder="password"/><button onclick="login()">Login</button>
+    <br><br>
+    <textarea id="urls" rows=6 placeholder="Paste URLs, one per line"></textarea><br>
+    <button onclick="runOpt()">Optimize & Apply</button><pre id="out"></pre>
+    <script>
+      let session = null;
+      async function login() {
+        let r = await fetch('/api/universal/login', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email.value,pw:pw.value}) });
+        let j = await r.json(); session = j.session; alert('Logged in!');
       }
-      out.textContent = JSON.stringify(output, null, 2);
-    };
-  </script>
-</body>
-</html>
+      async function runOpt() {
+        if (!session) { alert('Login first'); return; }
+        let urls = urls.value.split('\\n').map(u=>u.trim()).filter(u=>u);
+        let output = [];
+        for (let url of urls) {
+          let platform = ${JSON.stringify(platforms)}.find(p=>url.includes(p))||'web';
+          let title = url.split('/').pop();
+          let optR = await fetch('/api/universal/optimize', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({platform,title,description:""}) });
+          let opt = await optR.json();
+          let appR = await fetch('/api/universal/apply', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({platform,url,suggestion:opt.suggestion,session}) });
+          let applied = await appR.json();
+          output.push({url,...applied});
+        }
+        out.textContent = JSON.stringify(output,null,2);
+      }
+    </script>
+    </body></html>
+  `);
+});
 
-};
+// Listen (Vercel auto-ports, so this works for local node demo only; Vercel ignores .listen)
+if (require.main === module) app.listen(3000, () => console.log("Running at http://localhost:3000"));
+
+module.exports = app;
+
